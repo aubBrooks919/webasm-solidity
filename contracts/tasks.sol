@@ -207,20 +207,6 @@ contract Tasks is DepositsManager {
         return tasks2[id].solver;
     }
 
-    /*
-    function solve(uint id, bytes32 result) public {
-        Task storage t = tasks[id];
-        Task2 storage t2 = tasks2[id];
-        require(t2.solver == 0 && t2.good);
-        t2.solver = msg.sender;
-        t2.result = result;
-        t.state = 1;
-        t2.blocked = block.number + 10;
-        Solved(id, t2.result, t.init, t.code_type, t.storage_type, t.stor, t2.solver);
-        subDeposit(msg.sender, DEPOSIT);
-    }
-    */
-
     function solveIO(uint id, bytes32 code, bytes32 size, bytes32 name, bytes32 data) public {
         Task storage t = tasks[id];
         Task2 storage t2 = tasks2[id];
