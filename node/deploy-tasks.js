@@ -23,7 +23,7 @@ if (host == "ipc") {
     var net = require('net')
     provider = new web3.providers.IpcProvider(process.argv[3], net)
 }
-else provider = new web3.providers.WebsocketProvider('ws://' + host + ':8546')
+else provider = new web3.providers.HttpProvider('http://' + host + ':8545')
 
 web3.setProvider(provider)
 
