@@ -50,7 +50,7 @@ before(async () => {
     minDeposit = web3.utils.toWei('1', 'ether')
 })
 
-describe("Test task lifecycle using ipfs with no challenge", async function() {
+describe("Test reverse alphabet wasm task with no challenge", async function() {
     this.timeout(600000)
     
     it("should make deposits", async () => {
