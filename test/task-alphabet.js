@@ -50,7 +50,7 @@ before(async () => {
     minDeposit = web3.utils.toWei('1', 'ether')
 })
 
-describe("Test task lifecycle using ipfs with no challenge", async function() {
+describe("Test reverse alphabet wasm task with no challenge", async function() {
     this.timeout(600000)
     
     it("should make deposits", async () => {
@@ -165,7 +165,7 @@ describe("Test task lifecycle using ipfs with no challenge", async function() {
     	    code_type: merkleComputer.CodeType.WASM
     	}
 
-	let interpreterArgs = ['-asmjs']
+	let interpreterArgs = []
 
     	taskGiverVM = merkleComputer.init(config, randomPath)
     	
@@ -224,14 +224,14 @@ describe("Test task lifecycle using ipfs with no challenge", async function() {
     	    code_file: "solverWasmCode.wasm",
     	    input_file: "alphabet.txt",
     	    actor: solverConf,
-    	    files: ['reverse_alphabet.txt', 'alphabet.txt'],
+    	    files: ['alphabet.txt', 'reverse_alphabet.txt'],
     	    vm_parameters: vmParameters,
     	    code_type: parseInt(taskInfo.ct)
     	}    	
 
     	solverVM = merkleComputer.init(config, randomPath)
 
-	let interpreterArgs = ['-asmjs']
+	let interpreterArgs = []
     	
     	let root = (await taskGiverVM.initializeWasmTask(interpreterArgs)).hash
 	
