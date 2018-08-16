@@ -9,7 +9,7 @@ const interactiveAbi = JSON.parse(fs.readFileSync(__dirname + "/../contracts/com
 
 const config = JSON.parse(fs.readFileSync(__dirname + "/../config.json"))
 
-const merkleComputer = require('../merkle-computer')
+const merkleComputer = require('../merkle-computer')()
 
 const mineBlocks = require('./helper/mineBlocks')
 
@@ -61,18 +61,24 @@ describe("Test task lifecycle through wasm game no challenge", async function() 
 	storageAddress = await merkleComputer.uploadOnchain(wastCode, web3, {from: taskGiver, gas: 400000})
     })
 
-    it("should initialize wasm task", async () => {
+    it("should provide the hash of the initialized state", async () => {
+
+	taskFileName = "factorial.wast"	    
 
 	let config = {
-	    code_file: __dirname + "/../data/factorial.wast",
+	    code_file: taskFileName,
 	    input_file: "",
 	    actor: {},
-	    files: []
+	    files: [],
+	    code_type: 0
 	}
 
-	let randomPath = process.cwd() + "/tmp.giver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
+	taskGiverRandomPath = process.cwd() + "/tmp.giver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
 
-	taskGiverVM = merkleComputer.init(config, randomPath)
+	if (!fs.existsSync(taskGiverRandomPath)) fs.mkdirSync(taskGiverRandomPath)
+	fs.writeFileSync(taskGiverRandomPath + "/" + taskFileName, wastCode)
+
+	taskGiverVM = merkleComputer.init(config, taskGiverRandomPath)
 
 	let interpreterArgs = []
 	
@@ -107,23 +113,27 @@ describe("Test task lifecycle through wasm game no challenge", async function() 
 
 	bundleID = await fileSystemContract.methods.calcId(randomNum).call({from: solver})
 
-	await fileSystemContract.methods.makeSimpleBundle(randomNum, taskInfo.stor, taskInfo.hash, "0x00").send({from: solver, gas: 200000})
+	await fileSystemContract.methods.makeSimpleBundle(randomNum, taskInfo.stor, taskInfo.hash, "0x00").send({from: solver, gas: 400000})
     })
 
     it("should get task data from onchain and execute task", async () => {
+
+	solverRandomPath = process.cwd() + "/tmp.solver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
+
+	if (!fs.existsSync(solverRandomPath)) fs.mkdirSync(solverRandomPath)
 	
 	let wasmCode = await fileSystemContract.methods.getCode(bundleID).call()
 
 	let buf = Buffer.from(wasmCode.substr(2), "hex")
 
-	await writeFile(process.cwd() + "/tmp.solverWasmCode.wast", buf)
+	await writeFile(solverRandomPath + "/solverWasmCode.wast", buf)
 
 	let taskInfo = await tasksContract.methods.taskInfo(taskID).call()
 
 	let vmParameters = await tasksContract.methods.getVMParameters(taskID).call()
 
 	let config = {
-	    code_file: process.cwd() + "/tmp.solverWasmCode.wast",
+	    code_file: "solverWasmCode.wast",
 	    input_file: "",
 	    actor: solverConf,
 	    files: [],
@@ -131,9 +141,7 @@ describe("Test task lifecycle through wasm game no challenge", async function() 
 	    code_type: parseInt(taskInfo.ct)
 	}
 
-	let randomPath = process.cwd() + "/tmp.solver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
-
-	solverVM = merkleComputer.init(config, randomPath)
+	solverVM = merkleComputer.init(config, solverRandomPath)
 
 	let interpreterArgs = []
 
@@ -168,7 +176,6 @@ describe("Test task lifecycle through wasm game no challenge", async function() 
 	assert(await tasksContract.methods.finalizeTask(taskID).call())
 	
     })
-
 })
 
 describe("Test task lifecycle through wasm game with challenge", async function() {
@@ -198,25 +205,28 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 	storageAddress = await merkleComputer.uploadOnchain(wastCode, web3, {from: taskGiver, gas: 400000})
     })
 
-    it("should initialize wasm task", async () => {
+    it("should provide the hash of the initialized state", async () => {
 
 	let config = {
-	    code_file: __dirname + "/../data/factorial.wast",
+	    code_file: "factorial.wast",
 	    input_file: "",
 	    actor: {},
-	    files: []
+	    files: [],
+	    code_type: 0
 	}
-	
+
 	let randomPath = process.cwd() + "/tmp.giver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
-	
-	let interpreterArgs = []
+
+	if (!fs.existsSync(randomPath)) fs.mkdirSync(randomPath)
+	fs.writeFileSync(randomPath + "/factorial.wast", wastCode)
 
 	taskGiverVM = merkleComputer.init(config, randomPath)
+
+	let interpreterArgs = []
 	
 	initStateHash = (await taskGiverVM.initializeWasmTask(interpreterArgs)).hash
-	
     })
-
+    
     it("should submit a task", async () => {
 	let txReceipt = await tasksContract.methods.add(
 	    initStateHash,
@@ -245,23 +255,26 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 
 	bundleID = await fileSystemContract.methods.calcId(randomNum).call({from: solver})
 
-	await fileSystemContract.methods.makeSimpleBundle(randomNum, taskInfo.stor, taskInfo.hash, "0x00").send({from: solver, gas: 200000})
+	await fileSystemContract.methods.makeSimpleBundle(randomNum, taskInfo.stor, taskInfo.hash, "0x00").send({from: solver, gas: 400000})
     })
 
     it("should get task data from onchain and execute task", async () => {
+	solverRandomPath = process.cwd() + "/tmp.solver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
 	
 	let wasmCode = await fileSystemContract.methods.getCode(bundleID).call()
 
+	if (!fs.existsSync(solverRandomPath)) fs.mkdirSync(solverRandomPath)	
+
 	let buf = Buffer.from(wasmCode.substr(2), "hex")
 
-	await writeFile(process.cwd() + "/tmp.solverWasmCode.wast", buf)
+	await writeFile(solverRandomPath + "/solverWasmCode.wast", buf)	
 
 	let taskInfo = await tasksContract.methods.taskInfo(taskID).call()
 	
 	let vmParameters = await tasksContract.methods.getVMParameters(taskID).call()
 
 	let config = {
-	    code_file: process.cwd() + "/tmp.solverWasmCode.wast",
+	    code_file: "solverWasmCode.wast",
 	    input_file: "",
 	    actor: solverConf,
 	    files: [],
@@ -269,9 +282,7 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 	    code_type: parseInt(taskInfo.ct)
 	}
 
-	let randomPath = process.cwd() + "/tmp.solver_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
-
-	solverVM = merkleComputer.init(config, randomPath)
+	solverVM = merkleComputer.init(config, solverRandomPath)
 
 	let interpreterArgs = []
 
@@ -314,10 +325,8 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 
 	let interpreterArgs = []
 	
-	initWasmData = await taskGiverVM.initializeWasmTask(interpreterArgs)
-
-	solverResult = await solverVM.executeWasmTask(interpreterArgs)
-
+	initWasmData = await solverVM.initializeWasmTask(interpreterArgs)
+	
 	lowStep = 0
 	highStep = solverResult.steps
 
@@ -329,6 +338,7 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 	    merkleComputer.getRoots(solverResult.vm),
 	    merkleComputer.getPointers(solverResult.vm)
 	).send({from: solver, gas: 1000000})
+	
     })
 
     it("should post response for initial midpoint", async () => {
@@ -347,7 +357,7 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 	let vmParameters = await tasksContract.methods.getVMParameters(taskID).call()
 
 	let config = {
-	    code_file: process.cwd() + "/tmp.solverWasmCode.wast",
+	    code_file: "solverWasmCode.wast",
 	    input_file: "",
 	    actor: solverConf,
 	    files: [],
@@ -355,9 +365,7 @@ describe("Test task lifecycle through wasm game with challenge", async function(
 	    code_type: parseInt(taskInfo.ct)
 	}
 
-	let randomPath = process.cwd() + "/tmp.verifier_" + Math.floor(Math.random()*Math.pow(2, 60)).toString(32)
-
-	verifierVM = merkleComputer.init(config, randomPath)
+	verifierVM = merkleComputer.init(config, solverRandomPath)
 
 	let indices = await interactiveContract.methods.getIndices(gameID).call()
 
@@ -521,7 +529,7 @@ describe("Test task lifecycle through wasm game with challenge", async function(
     	    [m.reg1, m.reg2, m.reg3, m.ireg],
     	    merkleComputer.getRoots(vm),
     	    merkleComputer.getPointers(vm)
-    	).send({from: solver, gas: 400000})
+    	).send({from: solver, gas: 500000})
     })
 
     it("should finalize task", async () => {
